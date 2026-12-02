@@ -39,18 +39,22 @@ class XtextModelUtil {
     }
 
     static OutputConfiguration outputConfigurationFrom(OutputConfigurationDSL outputConfigurationDSL) {
+        final boolean isEnabled = outputConfigurationDSL.enabled.get()
         OutputConfiguration ret = new OutputConfiguration(outputConfigurationDSL.name)
-        ret.setSetDerivedProperty(outputConfigurationDSL.setDerivedProperty.get())
-        ret.setCanClearOutputDirectory(outputConfigurationDSL.canClearOutputDirectory.get())
-        ret.setCleanUpDerivedResources(outputConfigurationDSL.cleanUpDerivedResources.get())
-        ret.setCreateOutputDirectory(outputConfigurationDSL.createOutputDirectory.get())
-        ret.setDescription(outputConfigurationDSL.description.get())
-        ret.setHideSyntheticLocalVariables(outputConfigurationDSL.hideSyntheticLocalVariables.get())
-        ret.setInstallDslAsPrimarySource(outputConfigurationDSL.installDslAsPrimarySource.get())
-        ret.setKeepLocalHistory(outputConfigurationDSL.keepLocalHistory.get())
-        ret.setOverrideExistingResources(outputConfigurationDSL.overrideExistingResources.get())
+        ret.setSetDerivedProperty(isEnabled ? outputConfigurationDSL.setDerivedProperty.get() : false)
+        ret.setCanClearOutputDirectory(isEnabled ? outputConfigurationDSL.canClearOutputDirectory.get(): false)
+        ret.setCleanUpDerivedResources(isEnabled ? outputConfigurationDSL.cleanUpDerivedResources.get() : false)
+        ret.setCreateOutputDirectory(isEnabled ? outputConfigurationDSL.createOutputDirectory.get() : false)
+        ret.setDescription(isEnabled ? outputConfigurationDSL.description.get() : "DISABLED output configuration ${outputConfigurationDSL.name}")
+        ret.setHideSyntheticLocalVariables(isEnabled ? outputConfigurationDSL.hideSyntheticLocalVariables.get() : false)
+        ret.setInstallDslAsPrimarySource(isEnabled ? outputConfigurationDSL.installDslAsPrimarySource.get() : false)
+        ret.setKeepLocalHistory(isEnabled ? outputConfigurationDSL.keepLocalHistory.get() : false)
+        ret.setOverrideExistingResources(isEnabled ? outputConfigurationDSL.overrideExistingResources.get() : false)
         ret.setOutputDirectory(outputConfigurationDSL.outputDirectory.get().asFile.absolutePath)
-        if (!outputConfigurationDSL.sourceMappings.get().isEmpty()) {
+        if (!isEnabled) {
+            ret.setOutputDirectory(ret.getOutputDirectory() + "_DISABLED")
+        }
+        if (isEnabled && !outputConfigurationDSL.sourceMappings.get().isEmpty()) {
             ret.setUseOutputPerSourceFolder(true)
             ret.getSourceMappings().addAll(outputConfigurationDSL.sourceMappings.collect {
                 sourceMappingFrom(it.get())

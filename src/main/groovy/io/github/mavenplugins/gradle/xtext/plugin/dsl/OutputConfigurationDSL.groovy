@@ -37,6 +37,7 @@ abstract class OutputConfigurationDSL implements ICloneableNamed<OutputConfigura
 
     @Inject
     OutputConfigurationDSL(ObjectFactory objects) {
+        enabled = objects.property(Boolean.class).convention(true)
         // set default values for properties
         description = objects.property(String.class).convention("")
         outputDirectory = objects.directoryProperty()
@@ -57,6 +58,10 @@ abstract class OutputConfigurationDSL implements ICloneableNamed<OutputConfigura
 
     void sourceMapping(SourceMappingDSL sourceMappingDSL) {
         sourceMappings.add(sourceMappingDSL)
+    }
+
+    final Property<Boolean> getEnabled() {
+        return enabled
     }
 
     final Property<String> getDescription() {
@@ -103,6 +108,8 @@ abstract class OutputConfigurationDSL implements ICloneableNamed<OutputConfigura
         return keepLocalHistory
     }
 
+    @Input
+    private final Property<Boolean> enabled
     @Input
     private final Property<String> description
     @OutputDirectory
@@ -157,6 +164,7 @@ abstract class OutputConfigurationDSL implements ICloneableNamed<OutputConfigura
     @Override
     OutputConfigurationDSL clone(ObjectFactory objects) {
         OutputConfigurationDSL clone = objects.newInstance(OutputConfigurationDSL.class, name)
+        clone.enabled.set(this.enabled.get())
         clone.description.set(this.description.get())
         clone.outputDirectory.set(this.outputDirectory.get())
         clone.createOutputDirectory.set(this.createOutputDirectory.get())
