@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 import static org.assertj.core.api.Assertions.assertThat
+import static org.assertj.core.api.Assertions.assertThatThrownBy
 
 class XtextModelUtilTest {
 
@@ -78,7 +79,7 @@ class XtextModelUtilTest {
         dsl.setDerivedProperty.set(false)
         dsl.keepLocalHistory.set(true)
 
-        OutputConfiguration result = XtextModelUtil.outputConfigurationFrom(dsl)
+        OutputConfiguration result = XtextModelUtil.outputConfigurationFrom(dsl, project.layout)
 
         assertThat(result.name).isEqualTo('DEFAULT')
         assertThat(result.outputDirectory).isEqualTo(outDir.absolutePath)
@@ -99,7 +100,7 @@ class XtextModelUtilTest {
         OutputConfigurationDSL dsl = container.create('DEFAULT')
         dsl.outputDirectory.set(tempDir('out/default'))
 
-        OutputConfiguration result = XtextModelUtil.outputConfigurationFrom(dsl)
+        OutputConfiguration result = XtextModelUtil.outputConfigurationFrom(dsl, project.layout)
 
         assertThat(result.isCreateOutputDirectory()).isTrue()
         assertThat(result.isOverrideExistingResources()).isTrue()
@@ -114,12 +115,42 @@ class XtextModelUtilTest {
     }
 
     @Test
+    void 'outputConfigurationFrom allows disabled configuration without output directory'() {
+        OutputConfigurationDSL dsl = outputConfigContainer().create('DISABLED')
+        dsl.enabled.set(false)
+
+        OutputConfiguration result = XtextModelUtil.outputConfigurationFrom(dsl, project.layout)
+
+        assertThat(result.name).isEqualTo('DISABLED')
+        assertThat(result.outputDirectory).isEqualTo(
+                project.layout.buildDirectory.dir("${XtextModelUtil.DISABLED_XTEXT_OUTPUT_BASE_DIR}/DISABLED").get().asFile.absolutePath)
+    }
+
+    @Test
+    void 'cloning disabled configuration without output directory preserves unset directory'() {
+        OutputConfigurationDSL dsl = outputConfigContainer().create('DISABLED')
+        dsl.enabled.set(false)
+
+        OutputConfigurationDSL clone = dsl.clone(project.objects)
+
+        assertThat(clone.outputDirectory.present).isFalse()
+    }
+
+    @Test
+    void 'cloning enabled configuration without output directory fails'() {
+        OutputConfigurationDSL dsl = outputConfigContainer().create('ENABLED')
+
+        assertThatThrownBy { dsl.clone(project.objects) }
+            .hasMessage("Output directory must be configured for enabled output configuration 'ENABLED'.")
+    }
+
+    @Test
     void 'outputConfigurationFrom with no source mappings does not set useOutputPerSourceFolder'() {
         NamedDomainObjectContainer<OutputConfigurationDSL> container = outputConfigContainer()
         OutputConfigurationDSL dsl = container.create('DEFAULT')
         dsl.outputDirectory.set(tempDir('out/default'))
 
-        OutputConfiguration result = XtextModelUtil.outputConfigurationFrom(dsl)
+        OutputConfiguration result = XtextModelUtil.outputConfigurationFrom(dsl, project.layout)
 
         assertThat(result.isUseOutputPerSourceFolder()).isFalse()
         assertThat(result.sourceMappings).isEmpty()
@@ -135,7 +166,7 @@ class XtextModelUtilTest {
         container.create('DEFAULT') { it.outputDirectory.set(tempDir('out/default')) }
         container.create('SECONDARY') { it.outputDirectory.set(tempDir('out/secondary')) }
 
-        Set<OutputConfiguration> result = XtextModelUtil.outputConfigurationsFrom(container)
+        Set<OutputConfiguration> result = XtextModelUtil.outputConfigurationsFrom(container, project.layout)
 
         assertThat(result).hasSize(2)
         assertThat(result*.name as List<String>).containsExactlyInAnyOrder('DEFAULT', 'SECONDARY')
@@ -145,7 +176,7 @@ class XtextModelUtilTest {
     void 'outputConfigurationsFrom returns empty set for empty container'() {
         NamedDomainObjectContainer<OutputConfigurationDSL> container = outputConfigContainer()
 
-        Set<OutputConfiguration> result = XtextModelUtil.outputConfigurationsFrom(container)
+        Set<OutputConfiguration> result = XtextModelUtil.outputConfigurationsFrom(container, project.layout)
 
         assertThat(result).isEmpty()
     }
@@ -164,7 +195,7 @@ class XtextModelUtilTest {
             it.outputDirectory.set(tempDir('out/myLang'))
         }
 
-        XtextModelUtil.LanguageConfiguration result = XtextModelUtil.languageConfigurationFrom(dsl)
+        XtextModelUtil.LanguageConfiguration result = XtextModelUtil.languageConfigurationFrom(dsl, project.layout)
 
         assertThat(result.setup).isEqualTo('com.example.MyDslStandaloneSetup')
         assertThat(result.isJavaSupport()).isFalse()
@@ -182,7 +213,7 @@ class XtextModelUtilTest {
             it.outputDirectory.set(tempDir('out/secondary'))
         }
 
-        XtextModelUtil.LanguageConfiguration result = XtextModelUtil.languageConfigurationFrom(dsl)
+        XtextModelUtil.LanguageConfiguration result = XtextModelUtil.languageConfigurationFrom(dsl, project.layout)
 
         assertThat(result.outputConfigurations).hasSize(2)
         assertThat(result.outputConfigurations*.name as List<String>).containsExactlyInAnyOrder('DEFAULT', 'SECONDARY')
@@ -197,7 +228,7 @@ class XtextModelUtilTest {
             it.outputDirectory.set(tempDir('out/default'))
         }
 
-        XtextModelUtil.LanguageConfiguration result = XtextModelUtil.languageConfigurationFrom(dsl)
+        XtextModelUtil.LanguageConfiguration result = XtextModelUtil.languageConfigurationFrom(dsl, project.layout)
 
         assertThat(result.isJavaSupport()).isTrue()
     }
@@ -218,7 +249,7 @@ class XtextModelUtilTest {
             }
         }
 
-        List<ILanguageConfiguration> result = XtextModelUtil.languageConfigurationsFrom(container)
+        List<ILanguageConfiguration> result = XtextModelUtil.languageConfigurationsFrom(container, project.layout)
 
         assertThat(result).hasSize(3)
         assertThat(result*.setup as List<String>).containsExactlyInAnyOrder(
@@ -232,7 +263,7 @@ class XtextModelUtilTest {
     void 'languageConfigurationsFrom returns empty list for empty container'() {
         NamedDomainObjectContainer<LanguageDSL> container = languageContainer()
 
-        List<ILanguageConfiguration> result = XtextModelUtil.languageConfigurationsFrom(container)
+        List<ILanguageConfiguration> result = XtextModelUtil.languageConfigurationsFrom(container, project.layout)
 
         assertThat(result).isEmpty()
     }

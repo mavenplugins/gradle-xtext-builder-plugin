@@ -21,6 +21,7 @@ package io.github.mavenplugins.gradle.xtext.plugin.builderinterface
 import io.github.mavenplugins.gradle.xtext.plugin.dsl.LanguageDSL
 import io.github.mavenplugins.gradle.xtext.plugin.internal.GradleRuntimeFilteringClassLoader
 import org.gradle.api.NamedDomainObjectContainer
+import org.gradle.api.file.ProjectLayout
 import org.gradle.api.logging.Logger
 
 class XtextStandaloneBuilderProvider {
@@ -36,10 +37,11 @@ class XtextStandaloneBuilderProvider {
             Set<File> xtextClasspath,
             List<String> gradleClassLoaderIncludes,
             List<String> gradleClassLoaderExcludes,
+            ProjectLayout gradleProjectLayout,
             Logger logger) {
         synchronized (lock) {
             final URLClassLoader builderClassLoader = getBuilderClassLoader(xtextClasspath, gradleClassLoaderIncludes, gradleClassLoaderExcludes)
-            return createBuilder(languageDSLs, builderClassLoader, logger)
+            return createBuilder(languageDSLs, builderClassLoader, gradleProjectLayout, logger)
         }
     }
 
@@ -69,11 +71,12 @@ class XtextStandaloneBuilderProvider {
     private static IXtextStandaloneBuilder createBuilder(
             NamedDomainObjectContainer<LanguageDSL> languageDSLs,
             URLClassLoader builderClassLoader,
+            ProjectLayout gradleProjectLayout,
             Logger logger) {
         ServiceLoader<IXtextStandaloneBuilderFactory> loader = ServiceLoader.load(IXtextStandaloneBuilderFactory.class, builderClassLoader)
         Iterator<IXtextStandaloneBuilderFactory> providers = loader.iterator()
         if (providers.hasNext()) {
-            return providers.next().get(languageDSLs, builderClassLoader, logger)
+            return providers.next().get(languageDSLs, builderClassLoader, gradleProjectLayout, logger)
         } else {
             throw new IllegalStateException("No providers for " + IXtextStandaloneBuilderFactory.class.getName() + " found on classpath.")
         }

@@ -19,6 +19,7 @@
 package io.github.mavenplugins.gradle.xtext.plugin.integrationtest
 
 
+import io.github.mavenplugins.gradle.xtext.builder.utils.XtextModelUtil
 import org.gradle.testkit.runner.BuildResult
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -84,4 +85,21 @@ class XtextLanguageBuilderTest extends AbstractXtendIntegrationTest {
         assertThat(rootProject.file('build/xtend-gen/.HelloWorld.java._trace').exists()).isTrue()
         assertThat(result.output).contains("Xtext generated 1 resource.")
     }
+
+    @Test
+    void disabledOutputConfigurationXtextGenerate() {
+        rootProject.buildFile.text = rootProject.buildFile.text.replace(
+                "DEFAULT_OUTPUT {",
+                "DEFAULT_OUTPUT {\n" +
+                "    enabled = false"
+        )
+        BuildResult result = build("generateXtext", "--info", "--logXtextConfig")
+        final String disabledOutputDir = "build/${XtextModelUtil.DISABLED_XTEXT_OUTPUT_BASE_DIR}/DEFAULT_OUTPUT"
+        assertThat(rootProject.file(disabledOutputDir)).doesNotExist()
+        assertThat(rootProject.file("${disabledOutputDir}/HelloWorld.java")).doesNotExist()
+        assertThat(rootProject.file("${disabledOutputDir}/.HelloWorld.java._trace")).doesNotExist()
+        assertThat(result.output).contains("Xtext skipping to write file 'HelloWorld.java' since output configuration 'DEFAULT_OUTPUT' is disabled.")
+        assertThat(result.output).contains("Xtext generated 1 resource.")
+    }
+
 }

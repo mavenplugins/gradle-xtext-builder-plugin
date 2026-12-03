@@ -18,8 +18,27 @@
 
 package io.github.mavenplugins.gradle.xtext.builder
 
+import com.google.inject.Injector
 import com.google.inject.Module
+import com.google.inject.Provides
+import groovy.transform.CompileStatic
+import io.github.mavenplugins.gradle.xtext.builder.XtextStandaloneBuilder.GeneratedResourcesCountingStandaloneBuilder
 import org.eclipse.xtext.builder.standalone.StandaloneBuilderModule
+import org.gradle.api.file.ProjectLayout
 
+@CompileStatic
 public class GradleStandaloneBuilderModule extends StandaloneBuilderModule implements Module {
+
+    private final ProjectLayout layout
+
+    GradleStandaloneBuilderModule(ProjectLayout layout) {
+        this.layout = layout
+    }
+
+    @Provides
+    GeneratedResourcesCountingStandaloneBuilder provideGeneratedResourcesCountingStandaloneBuilder(Injector injector) {
+        GeneratedResourcesCountingStandaloneBuilder builder = new GeneratedResourcesCountingStandaloneBuilder(layout)
+        injector.injectMembers(builder)
+        return builder
+    }
 }

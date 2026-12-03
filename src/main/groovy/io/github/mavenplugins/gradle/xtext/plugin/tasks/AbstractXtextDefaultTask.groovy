@@ -26,6 +26,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.ProjectLayout
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
@@ -141,6 +142,9 @@ abstract class AbstractXtextDefaultTask extends DefaultTask {
 
     @Internal
     abstract DirectoryProperty getBaseDirectory()
+
+    @Internal
+    final ProjectLayout gradleProjectLayout = project.layout
 
     @Option(option = 'logXtextConfig', description = 'Log actual Xtext config at task execution time on info level (OPTIONAL).')
     void setLogXtextConfig(boolean logXtextConfig) {

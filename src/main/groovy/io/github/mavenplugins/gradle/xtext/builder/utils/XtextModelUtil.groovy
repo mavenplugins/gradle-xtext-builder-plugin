@@ -23,22 +23,28 @@ import io.github.mavenplugins.gradle.xtext.plugin.dsl.OutputConfigurationDSL
 import org.eclipse.xtext.builder.standalone.ILanguageConfiguration
 import org.eclipse.xtext.generator.OutputConfiguration
 import org.gradle.api.NamedDomainObjectContainer
+import org.gradle.api.file.ProjectLayout
 
 class XtextModelUtil {
 
-    static List<ILanguageConfiguration> languageConfigurationsFrom(NamedDomainObjectContainer<LanguageDSL> languages) {
-        return languages.collect { language ->
-                languageConfigurationFrom(language)
-        }
+    // Never change this value. It is used to determine disabled output configurations.
+    // It might be used by existing language implementations.
+    static final String DISABLED_XTEXT_OUTPUT_BASE_DIR = "xtext_output_DISABLED"
+
+    static boolean isOutputDirectoryDisabled(String outputDirectory) {
+        return outputDirectory == null
+                || outputDirectory.isEmpty()
+                || outputDirectory.contains("${File.separatorChar}${DISABLED_XTEXT_OUTPUT_BASE_DIR}${File.separatorChar}")
+                || outputDirectory.contains("/${DISABLED_XTEXT_OUTPUT_BASE_DIR}/")
     }
 
-    static Set<OutputConfiguration> outputConfigurationsFrom(NamedDomainObjectContainer<OutputConfigurationDSL> outputConfigurations) {
+    static Set<OutputConfiguration> outputConfigurationsFrom(NamedDomainObjectContainer<OutputConfigurationDSL> outputConfigurations, ProjectLayout gradleProjectLayout) {
         return outputConfigurations.collect { outputConfiguration ->
-                outputConfigurationFrom(outputConfiguration)
+                outputConfigurationFrom(outputConfiguration, gradleProjectLayout)
         }.toSet()
     }
 
-    static OutputConfiguration outputConfigurationFrom(OutputConfigurationDSL outputConfigurationDSL) {
+    static OutputConfiguration outputConfigurationFrom(OutputConfigurationDSL outputConfigurationDSL, ProjectLayout gradleProjectLayout) {
         final boolean isEnabled = outputConfigurationDSL.enabled.get()
         OutputConfiguration ret = new OutputConfiguration(outputConfigurationDSL.name)
         ret.setSetDerivedProperty(isEnabled ? outputConfigurationDSL.setDerivedProperty.get() : false)
@@ -50,9 +56,13 @@ class XtextModelUtil {
         ret.setInstallDslAsPrimarySource(isEnabled ? outputConfigurationDSL.installDslAsPrimarySource.get() : false)
         ret.setKeepLocalHistory(isEnabled ? outputConfigurationDSL.keepLocalHistory.get() : false)
         ret.setOverrideExistingResources(isEnabled ? outputConfigurationDSL.overrideExistingResources.get() : false)
-        ret.setOutputDirectory(outputConfigurationDSL.outputDirectory.get().asFile.absolutePath)
         if (!isEnabled) {
-            ret.setOutputDirectory(ret.getOutputDirectory() + "_DISABLED")
+            ret.setOutputDirectory(gradleProjectLayout.buildDirectory.dir(
+                    "${DISABLED_XTEXT_OUTPUT_BASE_DIR}/${outputConfigurationDSL.name}").get().asFile.absolutePath)
+        } else if (outputConfigurationDSL.outputDirectory.present) {
+            ret.setOutputDirectory(outputConfigurationDSL.outputDirectory.get().asFile.absolutePath)
+        } else {
+            throw new IllegalStateException("Output directory must be configured for enabled output configuration '${outputConfigurationDSL.name}'.")
         }
         if (isEnabled && !outputConfigurationDSL.sourceMappings.get().isEmpty()) {
             ret.setUseOutputPerSourceFolder(true)
@@ -69,11 +79,17 @@ class XtextModelUtil {
         return ret
     }
 
-    static LanguageConfiguration languageConfigurationFrom(LanguageDSL languageDSL) {
+    static List<ILanguageConfiguration> languageConfigurationsFrom(NamedDomainObjectContainer<LanguageDSL> languages, ProjectLayout gradleProjectLayout) {
+        return languages.collect { language ->
+            languageConfigurationFrom(language, gradleProjectLayout)
+        }
+    }
+
+    static ILanguageConfiguration languageConfigurationFrom(LanguageDSL languageDSL, ProjectLayout gradleProjectLayout) {
         LanguageConfiguration ret = new LanguageConfiguration()
         ret.setJavaSupport(languageDSL.javaSupport.get())
         ret.setSetup(languageDSL.setup.get())
-        ret.setOutputConfigurations(outputConfigurationsFrom(languageDSL.outputConfigurations))
+        ret.setOutputConfigurations(outputConfigurationsFrom(languageDSL.outputConfigurations, gradleProjectLayout))
         return ret
     }
 

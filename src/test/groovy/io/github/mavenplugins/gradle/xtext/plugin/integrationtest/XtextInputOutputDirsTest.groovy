@@ -74,4 +74,17 @@ class XtextInputOutputDirsTest extends AbstractXtendIntegrationTest {
         assertThat(result.output).contains("Xtext output directory[0]=${new File(rootProject.projectDir, "build/generated-sources/testLanguage").absolutePath}")
         assertThat(result.output).contains("Xtext output directory[1]=${new File(rootProject.projectDir, "build/generated-sources/testLanguageOptional").absolutePath}")
     }
+
+    @Test
+    void disabledOutputConfigurationDoesNotRequireOutputDirectory() {
+        rootProject.buildFile.text = rootProject.buildFile.text.replace(
+            "outputDirectory = layout.buildDirectory.dir('generated-sources/testLanguageOptional')",
+            "enabled = false"
+        )
+
+        BuildResult result = build("generateXtext", "--info", "--logXtextConfig")
+
+        assertThat(result.output).contains("BUILD SUCCESSFUL")
+        assertThat(result.output).doesNotContain("generated-sources/testLanguageOptional")
+    }
 }

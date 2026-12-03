@@ -46,6 +46,7 @@ abstract class GenerateXtextTask extends AbstractXtextDefaultTask {
                 classPath,
                 gradleClassLoaderIncludes.get(),
                 gradleClassLoaderExcludes.get(),
+                gradleProjectLayout,
                 logger
         )
         try {
@@ -80,7 +81,8 @@ abstract class GenerateXtextTask extends AbstractXtextDefaultTask {
                     logger.info("Xtext generation contains validation errors tolerated by this build configuration.")
                 }
             }
-            logger.info("Xtext generated {} resource{}.", builder.generatedResourcesCount, builder.generatedResourcesCount == 1 ? '' : 's')
+            logger.info("Xtext generated {} resource{}.",
+                    builder.generatedResourcesCount, builder.generatedResourcesCount == 1 ? '' : 's')
         } finally {
             builder.close()
         }

@@ -26,6 +26,7 @@ import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 
 import javax.inject.Inject
@@ -113,6 +114,7 @@ abstract class OutputConfigurationDSL implements ICloneableNamed<OutputConfigura
     @Input
     private final Property<String> description
     @OutputDirectory
+    @Optional
     private final DirectoryProperty outputDirectory
     @Input
     private final Property<Boolean> createOutputDirectory
@@ -166,7 +168,11 @@ abstract class OutputConfigurationDSL implements ICloneableNamed<OutputConfigura
         OutputConfigurationDSL clone = objects.newInstance(OutputConfigurationDSL.class, name)
         clone.enabled.set(this.enabled.get())
         clone.description.set(this.description.get())
-        clone.outputDirectory.set(this.outputDirectory.get())
+        if (this.outputDirectory.present) {
+            clone.outputDirectory.set(this.outputDirectory.get())
+        } else if (this.enabled.get()) {
+            throw new IllegalStateException("Output directory must be configured for enabled output configuration '${name}'.")
+        }
         clone.createOutputDirectory.set(this.createOutputDirectory.get())
         clone.overrideExistingResources.set(this.overrideExistingResources.get())
         clone.installDslAsPrimarySource.set(this.installDslAsPrimarySource.get())

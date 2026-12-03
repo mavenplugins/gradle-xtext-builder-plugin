@@ -20,6 +20,7 @@ package io.github.mavenplugins.gradle.xtext.builder
 
 import com.google.inject.Guice
 import com.google.inject.Injector
+import io.github.mavenplugins.gradle.xtext.builder.standalone.XtextStandaloneLanguageAccessFactory
 import io.github.mavenplugins.gradle.xtext.builder.utils.XtextModelUtil
 import io.github.mavenplugins.gradle.xtext.plugin.builderinterface.IXtextStandaloneBuilder
 import io.github.mavenplugins.gradle.xtext.plugin.dsl.LanguageDSL
@@ -28,15 +29,17 @@ import io.github.mavenplugins.gradle.xtext.plugin.internal.guava.Preconditions
 import org.eclipse.emf.ecore.resource.Resource
 import org.eclipse.xtext.builder.standalone.ClusteringConfig
 import org.eclipse.xtext.builder.standalone.LanguageAccess
-import org.eclipse.xtext.builder.standalone.LanguageAccessFactory
 import org.eclipse.xtext.builder.standalone.StandaloneBuilder
 import org.eclipse.xtext.builder.standalone.compiler.CompilerConfiguration
 import org.gradle.api.NamedDomainObjectContainer
+import org.gradle.api.file.ProjectLayout
 import org.gradle.api.logging.Logger
 
 import java.lang.reflect.Method
 
 class XtextStandaloneBuilder implements IXtextStandaloneBuilder {
+
+    private final ProjectLayout gradleProjectLayout
 
     private final Logger logger
 
@@ -44,18 +47,19 @@ class XtextStandaloneBuilder implements IXtextStandaloneBuilder {
 
     private int generatedResourcesCount = 0
 
-    XtextStandaloneBuilder(Logger logger) {
+    XtextStandaloneBuilder(ProjectLayout gradleProjectLayout, Logger logger) {
         Preconditions.checkState(getClass().getClassLoader().getParent() instanceof GradleRuntimeFilteringClassLoader,
                 "${XtextStandaloneBuilder} must be loaded via child classloader of ${GradleRuntimeFilteringClassLoader}")
+        this.gradleProjectLayout = gradleProjectLayout
         this.logger = logger
     }
 
     @Override
     void setLanguages(final NamedDomainObjectContainer<LanguageDSL> languages) {
-        Map<String, LanguageAccess> xtextLanguages = new LanguageAccessFactory().createLanguageAccess(
-                XtextModelUtil.languageConfigurationsFrom(languages),
+        Map<String, LanguageAccess> xtextLanguages = new XtextStandaloneLanguageAccessFactory(logger).createLanguageAccess(
+                XtextModelUtil.languageConfigurationsFrom(languages, gradleProjectLayout),
                 this.getClass().getClassLoader())
-        Injector injector = Guice.createInjector(new GradleStandaloneBuilderModule())
+        Injector injector = Guice.createInjector(new GradleStandaloneBuilderModule(gradleProjectLayout))
         standaloneBuilder = injector.getInstance(GeneratedResourcesCountingStandaloneBuilder)
         standaloneBuilder.setLanguages(xtextLanguages)
     }
@@ -183,6 +187,12 @@ class XtextStandaloneBuilder implements IXtextStandaloneBuilder {
     private static class GeneratedResourcesCountingStandaloneBuilder extends StandaloneBuilder {
         private int generatedResourcesCount = 0
 
+        private final ProjectLayout gradleProjectLayout
+
+        GeneratedResourcesCountingStandaloneBuilder(ProjectLayout gradleProjectLayout) {
+            this.gradleProjectLayout = gradleProjectLayout
+        }
+
         @Override
         protected void generate(final List<Resource> sourceResources) {
             super.generate(sourceResources)
@@ -191,6 +201,10 @@ class XtextStandaloneBuilder implements IXtextStandaloneBuilder {
 
         int getGeneratedResourcesCount() {
             return generatedResourcesCount
+        }
+
+        ProjectLayout getGradleProjectLayout() {
+            return gradleProjectLayout
         }
     }
 }

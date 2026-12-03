@@ -243,10 +243,13 @@ class XtextBuilderPlugin implements Plugin<Project> {
             Provider<List<Directory>> allOutputDirs = project.providers.provider {
                 extension.languages
                         .collect { LanguageDSL lang ->
-                            lang.outputConfigurations
-                                    .collect { OutputConfigurationDSL oc -> oc.outputDirectory }
-                                    .findAll { it.present }
-                                    .collect { it.get() }
+                            List<Directory> outputDirectories = []
+                            lang.outputConfigurations.each { OutputConfigurationDSL oc ->
+                                if (oc.enabled.get() && oc.outputDirectory.present) {
+                                    outputDirectories.add(oc.outputDirectory.get())
+                                }
+                            }
+                            outputDirectories
                         }
                         .flatten() as List<Directory>
             }
